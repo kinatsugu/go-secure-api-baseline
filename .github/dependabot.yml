@@ -1,0 +1,29 @@
+# Dependabot: 使っている部品に新しいバージョンや脆弱性の修正が出たら、更新の PR を自動で作ってくれる。
+version: 2
+updates:
+  # Go のライブラリ（go.mod）。今は標準ライブラリだけだが、ライブラリを足したらここで見張られる。
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+
+  # Dockerfile の FROM 行（golang / distroless など）。タグだけでなく digest も更新する。
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      base-images:
+        patterns: ["*"]
+
+  # GitHub Actions（CI で使う外部の部品）。コミットの SHA で固定していても更新してくれる。
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

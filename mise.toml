@@ -1,0 +1,52 @@
+# 開発に使う道具とそのバージョンを1か所で決める。
+# `mise install` で全員が同じバージョンをそろえられ、CI も同じファイルを読む。
+[tools]
+go = "1.27.5"
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.11.0"
+"aqua:golangci/golangci-lint" = "2.16.0"
+"aqua:aquasecurity/trivy" = "0.77.0"
+
+[env]
+# go.mod より新しい Go を勝手にダウンロードさせず、mise が入れた Go だけを使う
+GOTOOLCHAIN = "local"
+
+[tasks.test]
+description = "テスト（データ競合の検出つき）"
+run = "go test -race ./..."
+
+[tasks.lint]
+description = "静的解析（gosec によるセキュリティチェックを含む）"
+run = "golangci-lint run"
+
+[tasks.vuln]
+description = "Go の脆弱性DBと照らして、実際に呼んでいる脆弱な関数を探す"
+run = "govulncheck ./..."
+
+[tasks.version-check]
+description = "mise.toml と Dockerfile の Go のバージョンがそろっているか"
+run = "scripts/check-go-version.sh"
+
+[tasks.image]
+description = "本番用（distroless）イメージを作る"
+run = "docker build -t go-secure-api-baseline:local ."
+
+[tasks.scan]
+description = "本番用イメージを Trivy で調べ、修正版のある HIGH 以上が1件でもあれば失敗"
+depends = ["image"]
+run = "trivy image --skip-version-check --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed go-secure-api-baseline:local"
+
+[tasks.ci]
+description = "CI と同じチェックをまとめて実行"
+depends = ["version-check", "test", "lint", "vuln", "scan"]
+
+[tasks.compare]
+description = "ベースイメージ5種類の比較表を作る"
+run = "scripts/compare-images.sh"
+
+[tasks."demo:old-go"]
+description = "古い Go でビルドすると distroless でも脆弱性が出ることを確かめる"
+run = "scripts/demo-old-go.sh"
+
+[tasks."demo:govulncheck"]
+description = "govulncheck が「本当に呼んでいるか」で判定することを確かめる"
+run = "scripts/demo-govulncheck.sh"

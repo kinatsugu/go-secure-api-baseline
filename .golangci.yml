@@ -1,0 +1,15 @@
+version: "2"
+linters:
+  default: standard
+  enable:
+    - gosec        # セキュリティ上あぶない書き方（タイムアウトなしのサーバーなど）を探す
+    - bodyclose    # HTTP レスポンスの閉じ忘れ
+    - noctx        # context なしの HTTP リクエスト
+    - errorlint    # エラー比較の書き方
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [noctx, bodyclose, errcheck, gosec]
+formatters:
+  enable:
+    - gofmt
