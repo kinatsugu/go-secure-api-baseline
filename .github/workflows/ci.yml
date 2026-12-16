@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # コードを変えなくても、新しい脆弱性は毎日見つかる。週に1回は調べ直す。
+  schedule:
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+# CI に渡す権限は「読むだけ」に絞る
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # 外部の Action はタグではなくコミットの SHA で固定する（タグは付け替えられるため）
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - run: mise run ci
+
+  # README に載せている実験を CI でも再現する（失敗しても CI は落とさない）
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - run: mise run compare
+      - run: mise run demo:old-go
+      - run: mise run demo:govulncheck
