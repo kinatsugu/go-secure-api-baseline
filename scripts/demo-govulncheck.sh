@@ -5,7 +5,8 @@
 set -euo pipefail
 
 old_go=${OLD_GO:-1.27.0}
-summary() { grep -E 'Your code is affected|also found|No vulnerabilities found' || true; }
+# 結果の要約行（「本当に呼んでいる」件数と「入っているが呼んでいない」件数）だけを取り出す
+summary() { awk '/Your code is affected|No vulnerabilities found/ {print} /also found/ {print; getline; print}'; }
 
 echo "## 実験1: このAPIを古い Go (${old_go}) でチェックする"
 { GOTOOLCHAIN="go${old_go}" govulncheck ./... 2>&1 || true; } | summary
