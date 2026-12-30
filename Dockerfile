@@ -4,7 +4,7 @@
 # タグ（1.27.5-trixie）に加えて digest（sha256:...）で固定する。
 # タグは後から別の中身に付け替えられるが、digest は中身そのものの指紋なので変わらない。
 # 更新は Dependabot が digest ごと PR にしてくれる。
-FROM golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS build
+FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS build
 WORKDIR /src
 # イメージに入っている Go をそのまま使う（勝手に別バージョンをダウンロードさせない）
 ENV GOTOOLCHAIN=local CGO_ENABLED=0
@@ -17,12 +17,12 @@ RUN go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
 # ---- 比較用ステージ（docker build --target <名前> で選ぶ） ----
 
 # 比較1: ビルド用イメージをそのまま本番でも使う（いちばん手軽だが中身が多い）
-FROM golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS golang
+FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS golang
 COPY --from=build /out/api /app/api
 ENTRYPOINT ["/app/api"]
 
 # 比較2: Debian の最小構成
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS debian-slim
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS debian-slim
 COPY --from=build /out/api /app/api
 ENTRYPOINT ["/app/api"]
 
